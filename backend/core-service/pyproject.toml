@@ -7,7 +7,14 @@ authors = [
     { name = "AsenDulakshnaKavinda", email = "s22010362@ousl.lk" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "alembic>=1.20.1",
+    "dotenv>=0.9.9",
+    "fastapi>=0.168.0",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.56.0",
+]
 
 [project.scripts]
 core-service = "core_service:main"
