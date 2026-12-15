@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -14,13 +15,20 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core_service.database.base import Base
 
 
 class GuestSession(Base):
     __tablename__ = "guest_sessions"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "token_hash",
+            name="uq_guest_sessions_token_hash",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -31,6 +39,7 @@ class GuestSession(Base):
     restaurant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         nullable=False,
+        index=True,
     )
 
     table_id: Mapped[uuid.UUID] = mapped_column(
@@ -40,13 +49,14 @@ class GuestSession(Base):
     )
 
     token_hash: Mapped[bytes] = mapped_column(
+        LargeBinary(32),
         nullable=False,
-        unique=True,
     )
 
     status: Mapped[str] = mapped_column(
         String(30),
         default="active",
+        nullable=False,
     )
 
     expires_at: Mapped[datetime] = mapped_column(
@@ -57,13 +67,32 @@ class GuestSession(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
     )
 
 
 class Order(Base):
     __tablename__ = "orders"
 
-    __table_args__ = (UniqueConstraint("restaurant_id", "order_number"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "restaurant_id",
+            "order_number",
+            name="uq_orders_restaurant_order_number",
+        ),
+        CheckConstraint(
+            "subtotal >= 0",
+            name="ck_orders_subtotal_nonnegative",
+        ),
+        CheckConstraint(
+            "tax_amount >= 0",
+            name="ck_orders_tax_nonnegative",
+        ),
+        CheckConstraint(
+            "total_amount >= 0",
+            name="ck_orders_total_nonnegative",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -75,16 +104,19 @@ class Order(Base):
         UUID(as_uuid=True),
         ForeignKey("restaurants.id"),
         nullable=False,
+        index=True,
     )
 
-    table_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    table_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("dining_tables.id"),
+        nullable=True,
     )
 
-    guest_session_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    guest_session_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("guest_sessions.id"),
+        nullable=True,
     )
 
     order_number: Mapped[str] = mapped_column(
@@ -95,49 +127,93 @@ class Order(Base):
     order_type: Mapped[str] = mapped_column(
         String(30),
         default="dine_in",
+        nullable=False,
     )
 
     status: Mapped[str] = mapped_column(
         String(40),
         default="pending",
+        nullable=False,
+        index=True,
     )
 
-    customer_note: Mapped[Optional[str]] = mapped_column(Text)
+    customer_note: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
 
     subtotal: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
-        default=0,
+        default=Decimal("0.00"),
+        nullable=False,
     )
 
     tax_amount: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
-        default=0,
+        default=Decimal("0.00"),
+        nullable=False,
     )
 
     total_amount: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
-        default=0,
+        default=Decimal("0.00"),
+        nullable=False,
     )
 
     currency: Mapped[str] = mapped_column(
         String(3),
         default="LKR",
+        nullable=False,
     )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
+        index=True,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
+        nullable=False,
+    )
+
+    # Relationships
+
+    items: Mapped[list["OrderItem"]] = relationship(
+        "OrderItem",
+        back_populates="order",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+
+    status_history: Mapped[list["OrderStatusHistory"]] = relationship(
+        "OrderStatusHistory",
+        back_populates="order",
+        order_by="OrderStatusHistory.created_at",
+        cascade="all, delete-orphan",
     )
 
 
 class OrderItem(Base):
     __tablename__ = "order_items"
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_order_items_quantity_positive",
+        ),
+        CheckConstraint(
+            "unit_price >= 0",
+            name="ck_order_items_unit_price_nonnegative",
+        ),
+        CheckConstraint(
+            "line_total >= 0",
+            name="ck_order_items_line_total_nonnegative",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -147,15 +223,17 @@ class OrderItem(Base):
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("orders.id"),
+        ForeignKey("orders.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
 
-    menu_item_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    menu_item_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
+        nullable=True,
     )
 
-    # Historical snapshots: do not rely on current menu prices.
+    # Historical snapshots
     item_name: Mapped[str] = mapped_column(
         String(200),
         nullable=False,
@@ -176,7 +254,17 @@ class OrderItem(Base):
         nullable=False,
     )
 
-    special_instructions: Mapped[Optional[str]] = mapped_column(Text)
+    special_instructions: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    # Relationship
+
+    order: Mapped["Order"] = relationship(
+        "Order",
+        back_populates="items",
+    )
 
 
 class OrderStatusHistory(Base):
@@ -190,24 +278,42 @@ class OrderStatusHistory(Base):
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("orders.id"),
+        ForeignKey("orders.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
 
-    previous_status: Mapped[Optional[str]] = mapped_column(String(40))
+    previous_status: Mapped[str | None] = mapped_column(
+        String(40),
+        nullable=True,
+    )
 
     new_status: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
     )
 
-    changed_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
 
-    reason: Mapped[Optional[str]] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
+    )
+
+    # Relationship
+
+    order: Mapped["Order"] = relationship(
+        "Order",
+        back_populates="status_history",
     )
 
 
@@ -224,6 +330,7 @@ class Payment(Base):
         UUID(as_uuid=True),
         ForeignKey("orders.id"),
         nullable=False,
+        index=True,
     )
 
     amount: Mapped[Decimal] = mapped_column(
@@ -231,22 +338,35 @@ class Payment(Base):
         nullable=False,
     )
 
-    currency: Mapped[str] = mapped_column(String(3), default="LKR")
+    currency: Mapped[str] = mapped_column(
+        String(3),
+        default="LKR",
+        nullable=False,
+    )
 
-    method: Mapped[str] = mapped_column(String(30), nullable=False)
+    method: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
 
     status: Mapped[str] = mapped_column(
         String(30),
         default="pending",
+        nullable=False,
     )
 
-    reference: Mapped[Optional[str]] = mapped_column(String(150))
+    reference: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True,
+    )
 
-    paid_at: Mapped[Optional[datetime]] = mapped_column(
+    paid_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
     )
