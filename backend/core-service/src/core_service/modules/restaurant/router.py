@@ -8,6 +8,7 @@ restaurants_router = APIRouter()
 async def create_restaurant():
     ...
 
+# todo - implement later
 @restaurants_router.get("/")
 async def list_users_restaurant():
     ...
@@ -17,7 +18,7 @@ async def get_restaurant():
     ...
 
 @restaurants_router.delete("/{restaurant_id}")
-async def update_restaurant():
+async def delete_restaurant():
     ...
 
 @restaurants_router.get("/{restaurant_id}/members")
@@ -43,4 +44,3 @@ async def get_settings():
 @restaurants_router.patch("/{restaurant_id}/settings")
 async def update_settings():
     ...
-

@@ -95,3 +95,69 @@ class DiningTable(Base):
         "Restaurant",
         back_populates="tables",
     )
+
+class TableQRCode(Base):
+    __tablename__ = "table_qr_codes"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "token_hash",
+            name="uq_table_qr_codes_token_hash",
+        ),
+        ForeignKeyConstraint(
+            ["restaurant_id", "table_id"],
+            ["dining_tables.restaurant_id", "dining_tables.id"],
+            ondelete="CASCADE",
+            name="fk_table_qr_codes_restaurant_table",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    restaurant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("restaurants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    table_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+
+    # Store SHA-256 hash of the random QR token, never the raw token.
+    token_hash: Mapped[bytes] = mapped_column(
+        nullable=False,
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+    )
+
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    restaurant = relationship("Restaurant")
+
+    table = relationship("DiningTable")

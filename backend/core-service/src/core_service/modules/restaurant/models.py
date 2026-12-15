@@ -81,7 +81,7 @@ class Restaurant(Base):
     )
 
 
-class Membership(Base):
+class RestaurantMember(Base):
     __tablename__ = "memberships"
 
     __table_args__ = (

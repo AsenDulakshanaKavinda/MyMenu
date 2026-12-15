@@ -19,41 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from core_service.database.base import Base
 
 
-class DiningTable(Base):
-    __tablename__ = "dining_tables"
-
-    __table_args__ = (UniqueConstraint("restaurant_id", "table_number"),)
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-    )
-
-    restaurant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("restaurants.id"),
-        nullable=False,
-    )
-
-    table_number: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False,
-    )
-
-    capacity: Mapped[int] = mapped_column(
-        Integer,
-        default=2,
-    )
-
-    location: Mapped[Optional[str]] = mapped_column(String(100))
-
-    status: Mapped[str] = mapped_column(
-        String(30),
-        default="available",
-    )
-
-
 class GuestSession(Base):
     __tablename__ = "guest_sessions"
 
