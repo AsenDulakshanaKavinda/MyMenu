@@ -19,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core_service.database.base import Base
 
-
+"""
 class GuestSession(Base):
     __tablename__ = "guest_sessions"
 
@@ -69,7 +69,7 @@ class GuestSession(Base):
         server_default=func.now(),
         nullable=False,
     )
-
+"""
 
 class Order(Base):
     __tablename__ = "orders"

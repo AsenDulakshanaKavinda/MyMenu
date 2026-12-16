@@ -6,7 +6,9 @@ from fastapi import FastAPI, Request
 from core_service.common.config import get_settings
 from core_service.database.connection import Database
 from core_service.modules.orders.router import order_router
-
+from core_service.modules.restaurant.router import restaurants_router
+from core_service.modules.tables.router import table_router
+from core_service.modules.menu.router import menu_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -35,3 +37,6 @@ async def root(request: Request):
 
 
 app.include_router(router=order_router)
+app.include_router(router=restaurants_router)
+app.include_router(router=table_router)
+app.include_router(router=menu_router)

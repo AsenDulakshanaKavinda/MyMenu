@@ -1,3 +1,4 @@
+
 import uuid
 from datetime import datetime
 
@@ -8,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
+    LargeBinary,
     String,
     UniqueConstraint,
     func,
@@ -96,6 +98,21 @@ class DiningTable(Base):
         back_populates="tables",
     )
 
+    qr_codes = relationship(
+        "TableQRCode",
+        back_populates="table",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    guest_sessions = relationship(
+        "GuestSession",
+        back_populates="table",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
 class TableQRCode(Base):
     __tablename__ = "table_qr_codes"
 
@@ -120,7 +137,6 @@ class TableQRCode(Base):
 
     restaurant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("restaurants.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -131,8 +147,9 @@ class TableQRCode(Base):
         index=True,
     )
 
-    # Store SHA-256 hash of the random QR token, never the raw token.
+    # SHA-256 digest of the raw QR token (32 bytes).
     token_hash: Mapped[bytes] = mapped_column(
+        LargeBinary(32),
         nullable=False,
     )
 
@@ -158,6 +175,75 @@ class TableQRCode(Base):
         nullable=False,
     )
 
-    restaurant = relationship("Restaurant")
+    table = relationship(
+        "DiningTable",
+        back_populates="qr_codes",
+    )
 
-    table = relationship("DiningTable")
+
+class GuestSession(Base):
+    __tablename__ = "guest_sessions"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "token_hash",
+            name="uq_guest_sessions_token_hash",
+        ),
+        ForeignKeyConstraint(
+            ["restaurant_id", "table_id"],
+            ["dining_tables.restaurant_id", "dining_tables.id"],
+            ondelete="CASCADE",
+            name="fk_guest_sessions_restaurant_table",
+        ),
+        CheckConstraint(
+            "status IN ('active', 'revoked', 'expired')",
+            name="ck_guest_sessions_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    restaurant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+
+    table_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+
+    # SHA-256 digest of the raw guest-session token (32 bytes).
+    token_hash: Mapped[bytes] = mapped_column(
+        LargeBinary(32),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="active",
+        server_default="active",
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    table = relationship(
+        "DiningTable",
+        back_populates="guest_sessions",
+    )
