@@ -1,22 +1,25 @@
-
+from uuid import UUID
 
 from pydantic import BaseModel
 
+class StartCookingRequest(BaseModel):
+    restaurant_id: UUID
+    staff_id: UUID
 
-class AcceptOrderRequest(BaseModel):
-    estimated_preparation_minutes: int
-
-class RejectOrderRequest(BaseModel):
-    reason: str
-
-class StartPreparationRequest(BaseModel):
-    station: str
-
-class MakeOrderReadyRequest(BaseModel):
-    notes: str
+class MakeReadyRequest(BaseModel):
+    restaurant_id: UUID
+    staff_id: UUID
 
 class CompleteOrderRequest(BaseModel):
-    completion_note: str
+    restaurant_id: UUID
+    staff_id: UUID
 
-class CancleOrderRequest(BaseModel):
+class CancelOrderRequest(BaseModel):
+    restaurant_id: UUID
+    staff_id: UUID
+    reason: str
+
+class RejectOrderRequest(BaseModel):
+    restaurant_id: UUID
+    staff_id: UUID
     reason: str
