@@ -2,6 +2,8 @@ module auth-service
 
 go 1.27.1
 
+require github.com/golang-jwt/jwt/v5 v5.4.0
+
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect
