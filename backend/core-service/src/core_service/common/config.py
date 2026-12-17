@@ -13,9 +13,9 @@ CONFIG_PATH = ROOT / "config" / "config.yaml"
 ENV_PATH = ROOT / ".env"
 
 
-----------------
+
 # Environment secrets (.env)
-----------------
+
 class Secrets(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=ENV_PATH,
@@ -32,9 +32,9 @@ class Secrets(BaseSettings):
 
 
 
-----------------
+
 # Application configuration (config.yaml)
-----------------
+
 class AppConfig(BaseModel):
     name: str
     version: str
@@ -45,9 +45,9 @@ class Config(BaseModel):
     settings: Secrets
 
 
-----------------
+
 # YAML loader
-----------------
+
 def _yaml(path: Path) -> dict:
     resolved_path = path if path.is_absolute() else ROOT / path
 
@@ -66,9 +66,9 @@ def _yaml(path: Path) -> dict:
     return data
 
 
-----------------
+
 # Settings loader
-----------------
+
 @lru_cache(maxsize=1)
 def get_settings() -> Config:
     """

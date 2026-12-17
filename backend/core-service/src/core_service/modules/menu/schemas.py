@@ -6,9 +6,9 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
-# -------------------------
+
 # Category schemas
-# -------------------------
+
 
 class CategoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
@@ -36,9 +36,9 @@ class CategoryResponse(BaseModel):
     updated_at: datetime
 
 
-# -------------------------
+
 # Menu item schemas
-# -------------------------
+
 
 class MenuItemCreate(BaseModel):
     category_id: uuid.UUID
@@ -97,9 +97,9 @@ class MenuItemResponse(BaseModel):
     updated_at: datetime
 
 
-# -------------------------
+
 # Public menu schemas
-# -------------------------
+
 
 class PublicMenuResponse(BaseModel):
     restaurant_id: uuid.UUID

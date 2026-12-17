@@ -36,7 +36,7 @@ async def root(request: Request):
     }
 
 
-app.include_router(router=order_router)
-app.include_router(router=restaurants_router)
-app.include_router(router=table_router)
-app.include_router(router=menu_router)
+app.include_router(router=order_router, prefix="/api/v1")
+app.include_router(router=restaurants_router, prefix="/api/v1")
+app.include_router(router=table_router, prefix="/api/v1")
+app.include_router(router=menu_router, prefix="/api/v1")
