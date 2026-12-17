@@ -11,6 +11,9 @@ import (
 	"github.com/google/uuid"
 )
 
+const (
+	AccessTokenType = "access"
+)
 
 func LoadPrivateKey(path string) (*rsa.PrivateKey, error) {
 	if path == "" {
@@ -33,7 +36,7 @@ func LoadPrivateKey(path string) (*rsa.PrivateKey, error) {
 func LoadPublicKey(path string) (*rsa.PublicKey, error) {
 	if path == "" {
 		return nil, fmt.Errorf("public key file path can't be empty")
-	}	
+	}
 
 	keyBytes, err := os.ReadFile(path)
 	if err != nil {
@@ -50,7 +53,7 @@ func LoadPublicKey(path string) (*rsa.PublicKey, error) {
 
 type TokenClaims struct {
 	Role      string `json:"role,omitempty"`
-	UserID string `json:"user_id,omitempty"`
+	UserID    string `json:"user_id,omitempty"`
 	TokenType string `json:"token_type"`
 
 	jwt.RegisteredClaims
@@ -63,10 +66,10 @@ func GenerateAuthToken(
 ) (string, error) {
 	now := time.Now().UTC()
 
-	claims := TokenClaims {
-		Role: role,
-		UserID: userID,
-		TokenType: "access",
+	claims := TokenClaims{
+		Role:      role,
+		UserID:    userID,
+		TokenType: AccessTokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    issuer,
 			Subject:   userID,
@@ -109,7 +112,7 @@ func ValidateAuthToken(
 		return nil, errors.New("invalid access token")
 	}
 
-	if claims.TokenType != "access" {
+	if claims.TokenType != AccessTokenType {
 		return nil, errors.New("token is not an access token")
 	}
 
