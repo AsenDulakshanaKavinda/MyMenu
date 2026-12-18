@@ -2,6 +2,7 @@ package routes
 
 import (
 	"auth-service/internal/handlers"
+	middleware "auth-service/internal/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
@@ -37,7 +38,10 @@ func SetUpRouter(
 
 		// Protected routes
 		protected := api.Group("/")
-		protected.Use(middleware.AuthMiddleware())
+		protected.Use(middleware.AuthMiddleware(
+			"keys/public.pem",
+			"auth-service",
+		))
 		{
 			auth := protected.Group("/auth")
 			{
