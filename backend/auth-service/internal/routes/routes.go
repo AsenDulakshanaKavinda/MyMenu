@@ -1,18 +1,70 @@
 package routes
 
-import "github.com/gin-gonic/gin"
+import (
+	"auth-service/internal/handlers"
 
-func SetUpRouter() *gin.Engine {
+	"github.com/gin-gonic/gin"
+)
+
+func SetUpRouter(
+	authHandler *handlers.AuthHandler,
+	userHandler *handlers.UserHandler,
+	healthHandler *handlers.HealthHandler,
+) *gin.Engine {
 	r := gin.Default()
 
-	publicRoutes := r.Group("/api/v1") 
-	{
-		publicRoutes.GET("/auth/login")
+	// Health check endpoints
+	r.GET("/health/live", healthHandler.Liveness)
+	r.GET("/health/ready", healthHandler.Readiness)
 
-	}
-	protectedRoutes := r.Group("/api/v1") 
+	api := r.Group("/api/v1")
 	{
-		protectedRoutes.GET("/auth/test")
+		auth := api.Group("/auth")
+		{
+			// Public authentication endpoints
+			auth.POST("/register", authHandler.Register)
+			auth.POST("/login", authHandler.Login)
+			auth.POST("/refresh", authHandler.Refresh)
+
+			// Email verification
+			auth.GET("/email/verify", authHandler.VerifyEmail)
+			auth.POST("/email/resend-verification", authHandler.ResendVerification)
+
+			// Password management
+			auth.POST("/password/forgot", authHandler.ForgotPassword)
+			auth.POST("/password/reset", authHandler.ResetPassword)
+		}
+
+		// Protected routes
+		protected := api.Group("/")
+		protected.Use(middleware.AuthMiddleware())
+		{
+			auth := protected.Group("/auth")
+			{
+				auth.POST("/logout", authHandler.Logout)
+				auth.POST("/logout-all", authHandler.LogoutAll)
+				auth.POST("/password/change", authHandler.ChangePassword)
+
+				auth.GET("/me", authHandler.GetCurrentUser)
+			}
+
+			users := protected.Group("/users")
+			{
+				users.GET("/:user_id", userHandler.GetUser)
+				users.PATCH("/:user_id", userHandler.UpdateUser)
+			}
+
+			// Admin-only routes
+			admin := protected.Group("/admin")
+			admin.Use(middleware.RequireRole("admin"))
+			{
+				admin.GET("/users", userHandler.ListUsers)
+				admin.GET("/users/:user_id", userHandler.GetUser)
+				admin.PATCH("/users/:user_id/status", userHandler.UpdateUserStatus)
+				admin.PATCH("/users/:user_id/role", userHandler.UpdateUserRole)
+				admin.DELETE("/users/:user_id", userHandler.DeleteUser)
+			}
+		}
 	}
 
 	return r

@@ -4,6 +4,8 @@ import (
 	"auth-service/internal/models"
 	"context"
 	"database/sql"
+
+	"github.com/google/uuid"
 )
 
 type EmailVerificationRepository struct {
@@ -18,11 +20,11 @@ func (r *EmailVerificationRepository) Create(ctx context.Context, p *models.Emai
 	return nil
 }
 
-func (r *EmailVerificationRepository) FindByHash(ctx context.Context, hash string) (*models.EmailVerification, error) {
+func (r *EmailVerificationRepository) FindByHash(ctx context.Context, hash []byte) (*models.EmailVerification, error) {
 	return nil, nil
 }
 
-func (r *EmailVerificationRepository) MarkUsed(ctx context.Context, id string) error {
+func (r *EmailVerificationRepository) MarkAsUsed(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 

@@ -1,3 +1,4 @@
+
 package responses
 
 import (
@@ -6,10 +7,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-
-
 func Error(c *gin.Context, status int, message string, err error) {
-	log.Fatalf("%s: %v", message, err)
+	if err != nil {
+		log.Printf("%s: %v", message, err)
+	}
+
 	c.JSON(status, gin.H{
 		"success": false,
 		"error": gin.H{
@@ -19,11 +21,9 @@ func Error(c *gin.Context, status int, message string, err error) {
 }
 
 func Success(c *gin.Context, status int, message string, data any) {
-	log.Fatalf("%s", message)
 	c.JSON(status, gin.H{
 		"success": true,
 		"message": message,
-		"data": data,
-		
+		"data":    data,
 	})
 }

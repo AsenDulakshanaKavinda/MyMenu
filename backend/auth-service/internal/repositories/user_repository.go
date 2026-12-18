@@ -4,6 +4,8 @@ import (
 	"auth-service/internal/models"
 	"context"
 	"database/sql"
+
+	"github.com/google/uuid"
 )
 
 
@@ -20,7 +22,7 @@ func (r *UserRepository) Create(ctx context.Context, u *models.User) error {
 	return nil
 }
 
-func (r *UserRepository) FindByID(ctx context.Context, id string) (*models.User, error) {
+func (r *UserRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
 	return nil, nil
 }
 
@@ -32,11 +34,15 @@ func (r *UserRepository) Update(ctx context.Context, u *models.User) error {
 	return nil
 }
 
-func (r *UserRepository) UpdatePassword(ctx context.Context, id, passwordHash string) error {
+func (r *UserRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status models.UserStatus) error {
 	return nil
 }
 
-func (r *UserRepository) UpdateEmailVerified(ctx context.Context, id string) error {
+func (r *UserRepository) UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string) error {
+	return nil
+}
+
+func (r *UserRepository) UpdateEmailVerified(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 

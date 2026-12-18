@@ -4,6 +4,8 @@ import (
 	"auth-service/internal/models"
 	"context"
 	"database/sql"
+
+	"github.com/google/uuid"
 )
 
 type PasswordResetRepository struct {
@@ -18,11 +20,11 @@ func (r *PasswordResetRepository) Create(ctx context.Context, p *models.Password
 	return nil
 }
 
-func (r *PasswordResetRepository) FindByHash(ctx context.Context, hash string) (*models.PasswordReset, error) {
+func (r *PasswordResetRepository) FindByHash(ctx context.Context, hash []byte) (*models.PasswordReset, error) {
 	return nil, nil
 }
 
-func (r *PasswordResetRepository) MarkUsed(ctx context.Context, id string) error {
+func (r *PasswordResetRepository) MarkAsUsed(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
