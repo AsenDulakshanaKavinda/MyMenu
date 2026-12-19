@@ -1,18 +1,37 @@
 package routes
 
 import (
+	"auth-service/internal/emails"
 	"auth-service/internal/handlers"
 	middleware "auth-service/internal/middlewares"
+	"auth-service/internal/repositories"
+	"database/sql"
 
 	"github.com/gin-gonic/gin"
 )
 
 func SetUpRouter(
-	authHandler *handlers.AuthHandler,
-	userHandler *handlers.UserHandler,
-	healthHandler *handlers.HealthHandler,
+	db *sql.DB,
 ) *gin.Engine {
 	r := gin.Default()
+
+
+
+	// repositories 
+	ur := repositories.NewUserRepository(db)
+	sr := repositories.NewRefreshTokenRepository(db)
+	ev := repositories.NewEmailVerificationRepository(db)
+	pr := repositories.NewPasswordResetRepository(db)
+	// al := repositories.NewAuditLogRepository(db)
+
+	// services
+	es := emails.NewEmailService("a", "b", "c", "d")
+
+	// handlers
+	authHandler := handlers.NewAuthHandler(ur, ev, pr, sr, es)
+	userHandler := handlers.NewUserHandler(ur)
+	healthHandler := handlers.NewHealthHandler()
+
 
 	// Health check endpoints
 	r.GET("/health/live", healthHandler.Liveness)

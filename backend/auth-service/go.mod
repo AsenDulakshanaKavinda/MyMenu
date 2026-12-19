@@ -2,7 +2,10 @@ module auth-service
 
 go 1.27.1
 
-require github.com/golang-jwt/jwt/v5 v5.4.0
+require (
+	github.com/golang-jwt/jwt/v5 v5.4.0
+	github.com/lib/pq v1.12.3
+)
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
@@ -18,6 +21,7 @@ require (
 	github.com/goccy/go-json v0.10.5 // indirect
 	github.com/goccy/go-yaml v1.19.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect

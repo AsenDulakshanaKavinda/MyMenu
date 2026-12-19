@@ -29,7 +29,7 @@ type AuthConfig struct {
 }
 
 type AuthHandler struct {
-	ur  repositories.UserRepository
+	ur  UserHandlerRepository
 	ev  repositories.EmailVerificationRepository
 	pr  repositories.PasswordResetRepository
 	sr  repositories.RefreshTokenRepository
@@ -38,12 +38,12 @@ type AuthHandler struct {
 }
 
 func NewAuthHandler(
-	ur repositories.UserRepository,
+	ur UserHandlerRepository,
 	ev repositories.EmailVerificationRepository,
 	pr repositories.PasswordResetRepository,
 	sr repositories.RefreshTokenRepository,
 	es emails.EmailService,
-	cfg AuthConfig,
+	// cfg AuthConfig,
 ) *AuthHandler {
 	return &AuthHandler{
 		ur:  ur,
@@ -51,7 +51,7 @@ func NewAuthHandler(
 		pr:  pr,
 		sr:  sr,
 		es:  es,
-		cfg: cfg,
+		// cfg: cfg,
 	}
 }
 

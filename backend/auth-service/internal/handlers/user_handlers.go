@@ -1,7 +1,7 @@
-
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,17 +16,20 @@ import (
 // UserHandlerRepository defines the database operations
 // required by UserHandler.
 type UserHandlerRepository interface {
-	FindByID(userID uuid.UUID) (*models.User, error)
+	Create(ctx context.Context, u *models.User) error
+    FindByID(ctx context.Context, userID uuid.UUID) (*models.User, error)
+	FindByEmail(ctx context.Context, email string) (*models.User, error) 
+	UpdateEmailVerified(ctx context.Context, id uuid.UUID) error
+	UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string) error
+    List(ctx context.Context, limit, offset int) ([]models.User, int64, error)
+	UpdateProfile(ctx context.Context, u *models.User) error
+    Update(ctx context.Context, user *models.User) error
 
-	List(limit, offset int) ([]models.User, int64, error)
+    UpdateStatus(ctx context.Context, userID uuid.UUID, status models.UserStatus) error
 
-	UpdateProfile(user *models.User) error
+    UpdateRole(ctx context.Context, userID uuid.UUID, role models.UserRole) error
 
-	UpdateStatus(userID uuid.UUID, status models.UserStatus) error
-
-	UpdateRole(userID uuid.UUID, role models.UserRole) error
-
-	Delete(userID uuid.UUID) error
+    Delete(ctx context.Context, userID uuid.UUID) error
 }
 
 type UserHandler struct {
@@ -76,7 +79,7 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 		return
 	}
 
-	user, err := h.ur.FindByID(targetID)
+	user, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -151,7 +154,7 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 		return
 	}
 
-	user, err := h.ur.FindByID(targetID)
+	user, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -198,7 +201,7 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 		user.Location = cleanOptionalString(req.Location)
 	}
 
-	if err := h.ur.UpdateProfile(user); err != nil {
+	if err := h.ur.UpdateProfile(c.Request.Context(), user); err != nil {
 		responses.Error(
 			c,
 			http.StatusInternalServerError,
@@ -209,7 +212,7 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 	}
 
 	// Retrieve updated record.
-	updatedUser, err := h.ur.FindByID(targetID)
+	updatedUser, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -263,7 +266,7 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 		offset = parsed
 	}
 
-	users, total, err := h.ur.List(limit, offset)
+	users, total, err := h.ur.List(c.Request.Context(), limit, offset)
 	if err != nil {
 		responses.Error(
 			c,
@@ -336,7 +339,7 @@ func (h *UserHandler) UpdateUserStatus(c *gin.Context) {
 		return
 	}
 
-	user, err := h.ur.FindByID(targetID)
+	user, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -357,7 +360,7 @@ func (h *UserHandler) UpdateUserStatus(c *gin.Context) {
 		return
 	}
 
-	if err := h.ur.UpdateStatus(targetID, status); err != nil {
+	if err := h.ur.UpdateStatus(c.Request.Context(), targetID, status); err != nil {
 		responses.Error(
 			c,
 			http.StatusInternalServerError,
@@ -424,7 +427,7 @@ func (h *UserHandler) UpdateUserRole(c *gin.Context) {
 		return
 	}
 
-	user, err := h.ur.FindByID(targetID)
+	user, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -445,7 +448,7 @@ func (h *UserHandler) UpdateUserRole(c *gin.Context) {
 		return
 	}
 
-	if err := h.ur.UpdateRole(targetID, role); err != nil {
+	if err := h.ur.UpdateRole(c.Request.Context(), targetID, role); err != nil {
 		responses.Error(
 			c,
 			http.StatusInternalServerError,
@@ -485,7 +488,7 @@ func (h *UserHandler) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	user, err := h.ur.FindByID(targetID)
+	user, err := h.ur.FindByID(c.Request.Context(), targetID)
 	if err != nil {
 		responses.Error(
 			c,
@@ -506,7 +509,7 @@ func (h *UserHandler) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	if err := h.ur.Delete(targetID); err != nil {
+	if err := h.ur.Delete(c.Request.Context(), targetID); err != nil {
 		responses.Error(
 			c,
 			http.StatusInternalServerError,

@@ -19,8 +19,8 @@ type EmailService struct {
 	SmtpPort string
 }
 
-func NewEmailService(sender, password, host, port string) *EmailService {
-	return &EmailService{
+func NewEmailService(sender, password, host, port string) EmailService {
+	return EmailService{
 		Sender:   sender,
 		Password: password,
 		SmtpHost: host,

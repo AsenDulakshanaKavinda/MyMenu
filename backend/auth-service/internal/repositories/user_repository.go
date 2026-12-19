@@ -46,3 +46,27 @@ func (r *UserRepository) UpdateEmailVerified(ctx context.Context, id uuid.UUID) 
 	return nil
 }
 
+func (r *UserRepository) Delete(ctx context.Context, userID uuid.UUID) error {
+	return nil
+}
+
+func (r *UserRepository) List(
+    ctx context.Context,
+    limit, offset int,
+) ([]models.User, int64, error) {
+    // TODO: Implement database query.
+    return nil, 0, nil
+}
+
+func (r *UserRepository) UpdateRole(
+    ctx context.Context,
+    userID uuid.UUID,
+    role models.UserRole,
+) error {
+    // TODO: Implement database query.
+    return nil
+}
+
+func (r *UserRepository) UpdateProfile(ctx context.Context, u *models.User) error {
+	return nil
+}
